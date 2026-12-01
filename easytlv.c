@@ -93,13 +93,17 @@ static inline int decode_tag(uint32_t* tag, const uint8_t** src, int srcLen)
 
         *tag = *s++;
         do {
+            // Never read past the end of the buffer
+            if (s >= END)
+                return ETLV_ERR_MSGSIZE;
+
             // Detect overflow
             if ((*tag << 8) < *tag)
                 return ETLV_ERR_OVERFLOW;
 
             // Join each octet of the tag
             *tag = (*tag << 8) + (*s & 0xFF);
-        } while (s < END && *s++ & 0x80); // Last octet will clear MSB
+        } while (*s++ & 0x80); // Last octet will clear MSB
 
         if (s > END)
             return ETLV_ERR_MSGSIZE;
@@ -183,10 +187,14 @@ static inline int decode_length(uint32_t* length, const uint8_t** src, int srcLe
             return ETLV_ERR_INVAL;
 
         const int N = *s++ & 0x7F; // Number of length bytes to use
-        if (N > 4 || (N > 3 && s[3] & 0x80))
+        if (N > 4)
+            return ETLV_ERR_OVERFLOW;
+        if (N > END - s)
+            return ETLV_ERR_MSGSIZE;
+        if (N > 3 && s[0] & 0x80)
             return ETLV_ERR_OVERFLOW;
 
-        int len = 0;
+        uint32_t len = 0;
         for(int i = 0; i < N; i++)
             len = (len << 8) + s[i];
         *src = s+N;
