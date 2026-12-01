@@ -191,10 +191,10 @@ static inline int decode_length(uint32_t* length, const uint8_t** src, int srcLe
             return ETLV_ERR_OVERFLOW;
         if (N > END - s)
             return ETLV_ERR_MSGSIZE;
-        if (N > 3 && s[3] & 0x80)
+        if (N > 3 && s[0] & 0x80)
             return ETLV_ERR_OVERFLOW;
 
-        int len = 0;
+        uint32_t len = 0;
         for(int i = 0; i < N; i++)
             len = (len << 8) + s[i];
         *src = s+N;
